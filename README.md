@@ -21,29 +21,52 @@ Your First CIM — same pattern, public demo data, no internal code, data,
 or system names.
 
 ```mermaid
-flowchart TD
-    U["User asks in natural language<br/>(e.g. compare OEE this week vs last week)"]
-    subgraph AGENT["Agent side"]
-        A["Project agent<br/>(chat interface)"]
-        SK["SKILL.md<br/>tool selection + answer rules"]
-        A -->|"follows"| SK
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Noto Sans TC, sans-serif", "fontSize": "17px", "primaryTextColor": "#17233b", "lineColor": "#64748b"}, "flowchart": {"curve": "basis", "nodeSpacing": 45, "rankSpacing": 70, "padding": 18}}}%%
+flowchart LR
+    subgraph Z1["① AGENT + SKILL"]
+        direction TB
+        U["👤 User<br/><small>natural-language question</small>"]
+        A["🤖 Project Agent<br/><small>chat interface</small>"]
+        SK["📘 SKILL.md<br/><small>tool selection · answer rules</small>"]
+        R["📊 Answer / Report<br/><small>values · delta · query scope</small>"]
+        U -->|"1 · ask"| A
+        SK -.->|"guides"| A
+        A -->|"6 · cross-compare"| R
     end
-    subgraph MCP["MCP service (this repo)"]
-        C["MCP client"]
-        S["FastMCP server<br/>streamable HTTP /mcp"]
-        T["Read-only query tools<br/>query_production · get_equipment_status<br/>get_standard_times · get_oee_summary · compare_oee"]
-        C --> S --> T
-    end
-    DB[("Manufacturing database<br/>prod_info · eqp_status<br/>standard_times · final_oee")]
-    R["Agent answer<br/>values + delta + query scope,<br/>ready to drop into a report"]
 
-    U --> A
-    A -->|"tool call chosen via SKILL"| C
-    T -->|"SQL query"| DB
-    DB -->|"rows"| T
-    T -->|"tool result"| A
-    A --> R
-    R --> U
+    subgraph Z2["② MCP SERVER — this repo"]
+        direction TB
+        S["⚡ FastMCP Server<br/><small>streamable HTTP · /mcp</small>"]
+        T["🧰 Read-only Tools<br/><small>query_production · get_equipment_status<br/>get_standard_times · get_oee_summary · compare_oee</small>"]
+        Q["🗄️ SQL Query Layer<br/><small>mcp_server/db.py</small>"]
+        S --> T --> Q
+    end
+
+    subgraph Z3["③ YOUR FIRST CIM"]
+        direction TB
+        APP["🏭 CIM Web App<br/><small>FastAPI · dashboard · Gantt</small>"]
+        DB[("🐬 MySQL<br/><small>prod_info · eqp_status<br/>standard_times · final_oee</small>")]
+        APP -->|"reads / writes"| DB
+    end
+
+    A ==>|"2 · tool call via MCP client"| S
+    Q ==>|"3 · read-only SQL"| DB
+    DB -.->|"4 · rows"| Q
+    T -.->|"5 · tool result"| A
+
+    classDef agent fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#17233b
+    classDef skill fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#17233b
+    classDef mcp fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#17233b
+    classDef cim fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#17233b
+    classDef db fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#17233b
+    class U,A,R agent
+    class SK skill
+    class S,T,Q mcp
+    class APP cim
+    class DB db
+    style Z1 fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1d4ed8
+    style Z2 fill:#f0fdfa,stroke:#0f766e,stroke-width:2px,color:#0f766e
+    style Z3 fill:#fff7ed,stroke:#ea580c,stroke-width:2px,color:#c2410c
 ```
 
 How a request flows through it:
