@@ -9,6 +9,69 @@ instead of clicking through the dashboard: equipment status, standard times,
 daily production records, and OEE summaries — including cross-comparisons
 across dates or equipment.
 
+## Architecture: the agentic workflow
+
+This repo is a public demonstration of the agentic workflow pattern I use
+at work: a project agent, guided by a domain SKILL, connects over
+**streamable HTTP** to a **FastMCP** server whose read-only tools run the
+SQL queries, and the agent turns the results into answers and
+cross-comparisons. The internal version runs on proprietary systems and
+cannot be published, so the same architecture is reproduced here on
+Your First CIM — same pattern, public demo data, no internal code, data,
+or system names.
+
+```mermaid
+flowchart TD
+    U["User asks in natural language<br/>(e.g. compare OEE this week vs last week)"]
+    subgraph AGENT["Agent side"]
+        A["Project agent<br/>(chat interface)"]
+        SK["SKILL.md<br/>tool selection + answer rules"]
+        A -->|"follows"| SK
+    end
+    subgraph MCP["MCP service (this repo)"]
+        C["MCP client"]
+        S["FastMCP server<br/>streamable HTTP /mcp"]
+        T["Read-only query tools<br/>query_production · get_equipment_status<br/>get_standard_times · get_oee_summary · compare_oee"]
+        C --> S --> T
+    end
+    DB[("Manufacturing database<br/>prod_info · eqp_status<br/>standard_times · final_oee")]
+    R["Agent answer<br/>values + delta + query scope,<br/>ready to drop into a report"]
+
+    U --> A
+    A -->|"tool call chosen via SKILL"| C
+    T -->|"SQL query"| DB
+    DB -->|"rows"| T
+    T -->|"tool result"| A
+    A --> R
+    R --> U
+```
+
+How a request flows through it:
+
+1. The user asks a production question in the agent's chat interface.
+2. The SKILL tells the agent which tool fits the question and how to
+   answer (state the date range and filters, never guess numbers,
+   report both values and the delta for comparisons).
+3. The agent calls the tool through its MCP client; the FastMCP server
+   receives it over streamable HTTP.
+4. The tool runs a read-only SQL query against the manufacturing
+   database and returns rows — the agent never touches the database
+   directly.
+5. The agent cross-compares the results when asked and answers in
+   natural language, in a form that can go straight into a report.
+
+The mapping between the internal pattern and this demo:
+
+| Internal pattern (not public) | This repo (Your First CIM) |
+|---|---|
+| Internal agent platform with a chat interface | Any MCP-capable agent / chat client |
+| Domain SKILL written for the platform agent | `skills/your-first-cim/SKILL.md` |
+| FastMCP server, streamable HTTP transport | `mcp_server/server.py`, same transport |
+| Read-only SQL query tools over manufacturing data | 5 tools over the Your First CIM MySQL tables |
+| Cross-comparison analysis for project reports | `compare_oee` across date ranges / equipment |
+| Proprietary data sources | Simulated production data in Your First CIM |
+
+
 ## Layout
 
 ```
