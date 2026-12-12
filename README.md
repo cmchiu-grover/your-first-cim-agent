@@ -1,44 +1,33 @@
 # Your First CIM Agent
 
-SKILL and MCP service for [Your First CIM](https://github.com/cmchiu-grover/your-first-cim) —
-a lightweight CIM (Computer Integrated Manufacturing) app for entry-level
-Industrial Engineering engineers to practice, manage, and monitor production data.
+[Your First CIM](https://github.com/cmchiu-grover/your-first-cim) 的 SKILL 與 MCP 專案，用於示範 Agentic Workflow。
 
-This repo lets an AI agent answer production questions in natural language
-instead of clicking through the dashboard: equipment status, standard times,
-daily production records, and OEE summaries — including cross-comparisons
-across dates or equipment.
+可以對 AI Agent 用對話問答，不用在 dashboard 上
+點來點去：設備狀態、標準工時、每日生產紀錄、OEE 彙總，也包含跨日期或跨設備的交叉比較。
 
-## Architecture: the agentic workflow
+## 架構：agentic workflow
 
-This repo is a public demonstration of the agentic workflow pattern I use
-at work: a project agent, guided by a domain SKILL, connects over
-**streamable HTTP** to a **FastMCP** server whose read-only tools run the
-SQL queries, and the agent turns the results into answers and
-cross-comparisons. The internal version runs on proprietary systems and
-cannot be published, so the same architecture is reproduced here on
-Your First CIM — same pattern, public demo data, no internal code, data,
-or system names.
+本專案 Agent 透過 domain knowledge 的 SKILL，連到 **MCP** server，藉由唯讀的 SQL tools 查詢，Agent 會把結果整理成相關需要的回覆內容。
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Noto Sans TC, sans-serif", "fontSize": "17px", "primaryTextColor": "#17233b", "lineColor": "#64748b"}, "flowchart": {"curve": "basis", "nodeSpacing": 45, "rankSpacing": 70, "padding": 18}}}%%
 flowchart LR
     subgraph Z1["① AGENT + SKILL"]
         direction TB
-        U["👤 User<br/><small>natural-language question</small>"]
-        A["🤖 Project Agent<br/><small>chat interface</small>"]
-        SK["📘 SKILL.md<br/><small>tool selection · answer rules</small>"]
-        R["📊 Answer / Report<br/><small>values · delta · query scope</small>"]
-        U -->|"1 · ask"| A
-        SK -.->|"guides"| A
-        A -->|"6 · cross-compare"| R
+        U["👤 使用者<br/><small>自然語言提問</small>"]
+        A["🤖 專案 Agent<br/><small>聊天介面</small>"]
+        SK["📘 SKILL.md<br/><small>tool 選擇 · 回答規則</small>"]
+        R["📊 回答 / 報告<br/><small>數值 · 差異 · 查詢範圍</small>"]
+        U -->|"1 · 提問"| A
+        SK -.->|"引導"| A
+        A -->|"6 · 交叉比較"| R
     end
 
-    subgraph Z2["② MCP SERVER — this repo"]
+    subgraph Z2["② MCP SERVER — 這個 repo"]
         direction TB
         S["⚡ FastMCP Server<br/><small>streamable HTTP · /mcp</small>"]
-        T["🧰 Read-only Tools<br/><small>query_production · get_equipment_status<br/>get_standard_times · get_oee_summary · compare_oee</small>"]
-        Q["🗄️ SQL Query Layer<br/><small>mcp_server/db.py</small>"]
+        T["🧰 唯讀 Tools<br/><small>query_production · get_equipment_status<br/>get_standard_times · get_oee_summary · compare_oee</small>"]
+        Q["🗄️ SQL 查詢層<br/><small>mcp_server/db.py</small>"]
         S --> T --> Q
     end
 
@@ -46,13 +35,13 @@ flowchart LR
         direction TB
         APP["🏭 CIM Web App<br/><small>FastAPI · dashboard · Gantt</small>"]
         DB[("🐬 MySQL<br/><small>prod_info · eqp_status<br/>standard_times · final_oee</small>")]
-        APP -->|"reads / writes"| DB
+        APP -->|"讀 / 寫"| DB
     end
 
-    A ==>|"2 · tool call via MCP client"| S
-    Q ==>|"3 · read-only SQL"| DB
-    DB -.->|"4 · rows"| Q
-    T -.->|"5 · tool result"| A
+    A ==>|"2 · 透過 MCP client 呼叫 tool"| S
+    Q ==>|"3 · 唯讀 SQL"| DB
+    DB -.->|"4 · 資料列"| Q
+    T -.->|"5 · tool 結果"| A
 
     classDef agent fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#17233b
     classDef skill fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#17233b
@@ -69,68 +58,57 @@ flowchart LR
     style Z3 fill:#fff7ed,stroke:#ea580c,stroke-width:2px,color:#c2410c
 ```
 
-How a request flows through it:
+對話的流程：
 
-1. The user asks a production question in the agent's chat interface.
-2. The SKILL tells the agent which tool fits the question and how to
-   answer (state the date range and filters, never guess numbers,
-   report both values and the delta for comparisons).
-3. The agent calls the tool through its MCP client; the FastMCP server
-   receives it over streamable HTTP.
-4. The tool runs a read-only SQL query against the manufacturing
-   database and returns rows — the agent never touches the database
-   directly.
-5. The agent cross-compares the results when asked and answers in
-   natural language, in a form that can go straight into a report.
+1. 使用者在 Agent 的聊天對話視窗提問。
+2. SKILL 的內容會讓 Agent 知道哪些 tool 適合回答問題或該怎麼回答。
+3. Agent 透過呼叫 MCP tool。
+4. Tool 對資料庫執行 SQL 查詢，並回傳資料。
+5. 需要時 Agent 會交叉比較結果，用設定好的方式回答，格式可直接放進報告。
 
-The mapping between the internal pattern and this demo:
+## 本專案用於示範的內容
 
-| Internal pattern (not public) | This repo (Your First CIM) |
-|---|---|
-| Internal agent platform with a chat interface | Any MCP-capable agent / chat client |
-| Domain SKILL written for the platform agent | `skills/your-first-cim/SKILL.md` |
-| FastMCP server, streamable HTTP transport | `mcp_server/server.py`, same transport |
-| Read-only SQL query tools over manufacturing data | 5 tools over the Your First CIM MySQL tables |
-| Cross-comparison analysis for project reports | `compare_oee` across date ranges / equipment |
-| Proprietary data sources | Simulated production data in Your First CIM |
+內部系統與本專案示範的對應：
 
+| 內部系統                             | Your First CIM                          |
+| ------------------------------------ | --------------------------------------- |
+| 有聊天介面的內部 Agent 平台          | 任何支援 MCP 的 Agent / 聊天 client     |
+| 為平台 Agent 寫的領域 SKILL          | `skills/your-first-cim/SKILL.md`        |
+| FastMCP server，streamable HTTP 傳輸 | `mcp_server/server.py`，相同傳輸        |
+| 查詢資料的唯讀 SQL tools             | 查 Your First CIM MySQL 表的 5 個 tools |
+| 專案報告用的交叉比較分析             | `compare_oee` 跨日期範圍 / 設備         |
+| 專有資料來源                         | Your First CIM 的模擬生產資料           |
 
-## Layout
+## 目錄結構
 
 ```
-skills/your-first-cim/SKILL.md   # agent skill: when/how to use the tools
-mcp_server/server.py             # MCP server exposing read-only query tools
-mcp_server/db.py                 # MySQL access layer (env-configured)
-tests/test_tools.py              # tool SQL executed on a schema mirror
-.env.example                     # copy to .env and fill in
+skills/your-first-cim/SKILL.md   # agent skill：何時／如何使用 tools
+mcp_server/server.py             # 提供唯讀查詢 tools 的 MCP server
+mcp_server/db.py                 # MySQL 存取層（env 設定）
+tests/test_tools.py              # 在 schema 鏡像上執行 tool SQL 的測試
+.env.example                     # 複製成 .env 並填寫
 ```
 
-## MCP tools (read-only)
+## MCP tools
 
-| Tool | What it answers |
-|---|---|
-| `query_production` | Work orders filtered by creation date, product code/name, or order status (`work_orders` + `prod_info`) |
-| `get_equipment_status` | Latest status event of each equipment, with station/module (`eqp_status` + `eqp_info` + `station_info` + `status_types`) |
-| `get_standard_times` | Standard operation time per product, equipment type, and station (`standard_times` + `prod_info` + `eqp_types` + `station_info`) |
-| `get_oee_summary` | Daily OEE rows for a date range, optionally one equipment (`final_oee`) |
-| `compare_oee` | Cross-compare average OEE between two date ranges, optionally one equipment, with row counts |
+| Tool                   | 回答什麼                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `query_production`     | 依建立日期、產品代碼／名稱或訂單狀態篩選的工單 (`work_orders` + `prod_info`)                           |
+| `get_equipment_status` | 每台設備最新一筆狀態事件，含站點／模組 (`eqp_status` + `eqp_info` + `station_info` + `status_types`)   |
+| `get_standard_times`   | 每個產品、設備類型與站點的標準作業時間 (`standard_times` + `prod_info` + `eqp_types` + `station_info`) |
+| `get_oee_summary`      | 某日期範圍的每日 OEE，可選單一設備 (`final_oee`)                                                       |
+| `compare_oee`          | 交叉比較兩個日期範圍的平均 OEE，可選單一設備，附資料列數                                               |
 
-Writes are intentionally out of scope for now: maintaining standard times or
-equipment status stays in the web UI until there is an approval flow.
-
-## Run
-
-The MCP server uses the **streamable HTTP** transport, so an agent connects
-to it over HTTP instead of spawning it as a subprocess:
+## 執行
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env   # set CIM_DB_* to your Your First CIM MySQL
+cp .env.example .env   # 把 CIM_DB_* 設成你的 Your First CIM MySQL
 python -m mcp_server.server
-# MCP endpoint: http://127.0.0.1:8000/mcp  (MCP_HOST / MCP_PORT in .env)
+# MCP endpoint：http://127.0.0.1:8000/mcp（.env 裡的 MCP_HOST / MCP_PORT）
 ```
 
-Point the agent's MCP client at that endpoint, for example:
+Agent 的 MCP 指向該 endpoint，例如：
 
 ```json
 {
@@ -140,15 +118,27 @@ Point the agent's MCP client at that endpoint, for example:
 }
 ```
 
-Then load `skills/your-first-cim/SKILL.md` into the agent so it knows when
-to call each tool.
+Agent 再把 `skills/your-first-cim/SKILL.md` 載入，
+讓它知道何時呼叫哪個 tool。
 
-## Status
+## Docker / Codex (VS Code)
 
-Tool SQL is aligned to the actual Your First CIM schema
-(`backend/app/db/tables.py` in
-[your-first-cim](https://github.com/cmchiu-grover/your-first-cim)).
-The tests execute every tool's SQL against a SQLite mirror of that
-schema, so an invented or renamed column fails in tests instead of
-against a live MySQL. Point `CIM_DB_*` at a running Your First CIM
-MySQL to query real data.
+```bash
+docker build -t your-first-cim-agent .
+docker run --rm -p 8001:8000 --env-file .env your-first-cim-agent
+# host 上的 MCP endpoint：http://127.0.0.1:8001/mcp
+#（用 8001 是因為 CIM backend 已占用 host port 8000）
+```
+
+Codex（CLI 與 VS Code extension 共用設定）透過 streamable HTTP 連線。
+在 demo 根目錄的 `.codex/config.toml`（只限 trusted project）：
+
+```toml
+[mcp_servers.your-first-cim]
+url = "http://127.0.0.1:8001/mcp"
+```
+
+Codex 從 `.agents/skills/<名稱>/SKILL.md` 發現專案 skill，所以把這個
+repo 的 skill 連結到 workspace 根目錄，不要複製：
+`your-first-cim-demo/.agents/skills/your-first-cim` ->
+`your-first-cim-agent/skills/your-first-cim` （Windows 用 junction）.
