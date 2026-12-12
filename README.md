@@ -101,7 +101,7 @@ The mapping between the internal pattern and this demo:
 skills/your-first-cim/SKILL.md   # agent skill: when/how to use the tools
 mcp_server/server.py             # MCP server exposing read-only query tools
 mcp_server/db.py                 # MySQL access layer (env-configured)
-tests/test_tools.py              # unit tests with a fake DB layer
+tests/test_tools.py              # tool SQL executed on a schema mirror
 .env.example                     # copy to .env and fill in
 ```
 
@@ -109,11 +109,11 @@ tests/test_tools.py              # unit tests with a fake DB layer
 
 | Tool | What it answers |
 |---|---|
-| `query_production` | Production records filtered by date, equipment, or status (`prod_info`) |
-| `get_equipment_status` | Current status of each equipment (`eqp_status`) |
-| `get_standard_times` | Standard operation time per product (`standard_times`) |
-| `get_oee_summary` | Aggregated OEE for a date range (`final_oee`) |
-| `compare_oee` | Cross-compare OEE between two date ranges or equipment sets |
+| `query_production` | Work orders filtered by creation date, product code/name, or order status (`work_orders` + `prod_info`) |
+| `get_equipment_status` | Latest status event of each equipment, with station/module (`eqp_status` + `eqp_info` + `station_info` + `status_types`) |
+| `get_standard_times` | Standard operation time per product, equipment type, and station (`standard_times` + `prod_info` + `eqp_types` + `station_info`) |
+| `get_oee_summary` | Daily OEE rows for a date range, optionally one equipment (`final_oee`) |
+| `compare_oee` | Cross-compare average OEE between two date ranges, optionally one equipment, with row counts |
 
 Writes are intentionally out of scope for now: maintaining standard times or
 equipment status stays in the web UI until there is an approval flow.
@@ -145,5 +145,10 @@ to call each tool.
 
 ## Status
 
-Scaffold: tool signatures, SQL, and skill instructions are in place;
-verify column names against your live schema before first use.
+Tool SQL is aligned to the actual Your First CIM schema
+(`backend/app/db/tables.py` in
+[your-first-cim](https://github.com/cmchiu-grover/your-first-cim)).
+The tests execute every tool's SQL against a SQLite mirror of that
+schema, so an invented or renamed column fails in tests instead of
+against a live MySQL. Point `CIM_DB_*` at a running Your First CIM
+MySQL to query real data.
