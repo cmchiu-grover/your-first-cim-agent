@@ -34,11 +34,28 @@ equipment status stays in the web UI until there is an approval flow.
 
 ## Run
 
+The MCP server uses the **streamable HTTP** transport, so an agent connects
+to it over HTTP instead of spawning it as a subprocess:
+
 ```bash
 pip install -r requirements.txt
 cp .env.example .env   # set CIM_DB_* to your Your First CIM MySQL
 python -m mcp_server.server
+# MCP endpoint: http://127.0.0.1:8000/mcp  (MCP_HOST / MCP_PORT in .env)
 ```
+
+Point the agent's MCP client at that endpoint, for example:
+
+```json
+{
+  "mcpServers": {
+    "your-first-cim": { "url": "http://127.0.0.1:8000/mcp" }
+  }
+}
+```
+
+Then load `skills/your-first-cim/SKILL.md` into the agent so it knows when
+to call each tool.
 
 ## Status
 

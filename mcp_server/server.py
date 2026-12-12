@@ -4,11 +4,17 @@ Table names follow the Your First CIM ER diagram: prod_info, eqp_status,
 standard_times, final_oee. Verify column names against the live schema
 before first use.
 """
+import os
+
 from mcp.server.fastmcp import FastMCP
 
 from . import db
 
-mcp = FastMCP("your-first-cim")
+mcp = FastMCP(
+    "your-first-cim",
+    host=os.environ.get("MCP_HOST", "127.0.0.1"),
+    port=int(os.environ.get("MCP_PORT", "8000")),
+)
 
 
 @mcp.tool()
@@ -70,4 +76,5 @@ def compare_oee(range_a: tuple[str, str], range_b: tuple[str, str]) -> dict:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    # Streamable HTTP: the agent connects to http://<host>:<port>/mcp
+    mcp.run(transport="streamable-http")
