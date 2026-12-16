@@ -75,8 +75,10 @@ flowchart LR
 | 有聊天介面的內部 Agent 平台          | 任何支援 MCP 的 Agent / 聊天 client     |
 | 為平台 Agent 寫的領域 SKILL          | `skills/your-first-cim/SKILL.md`        |
 | FastMCP server，streamable HTTP 傳輸 | `mcp_server/server.py`，相同傳輸        |
-| 查詢資料的唯讀 SQL tools             | 查 Your First CIM MySQL 表的 5 個 tools |
+| 查詢資料的唯讀 SQL tools             | 查 Your First CIM MySQL 表的 5 個查詢 tools，另加 1 個回答驗證 tool |
 | 專案報告用的交叉比較分析             | `compare_oee` 跨日期範圍 / 設備         |
+| 回答契約與驗證（generate-validate-repair） | `contracts/answer.schema.json` + `validate_answer` tool |
+| Agent 評估案例                       | `evals/cases.yaml`（tool 選擇／邊界／validator） |
 | 專有資料來源                         | Your First CIM 的模擬生產資料           |
 
 ## 目錄結構
@@ -85,7 +87,12 @@ flowchart LR
 skills/your-first-cim/SKILL.md   # agent skill：何時／如何使用 tools
 mcp_server/server.py             # 提供唯讀查詢 tools 的 MCP server
 mcp_server/db.py                 # MySQL 存取層（env 設定）
+mcp_server/validation.py         # 回答契約 validator（格式＋語意檢查）
+contracts/answer.schema.json     # 結構化回答（資料 B）的 JSON 契約
+evals/cases.yaml                 # 評估案例：tool 選擇／邊界／validator
+evals/run_evals.py               # 評估計分器（validator 類可直接執行）
 tests/test_tools.py              # 在 schema 鏡像上執行 tool SQL 的測試
+tests/test_validation.py         # validator golden cases
 .env.example                     # 複製成 .env 並填寫
 ```
 
@@ -98,6 +105,7 @@ tests/test_tools.py              # 在 schema 鏡像上執行 tool SQL 的測試
 | `get_standard_times`   | 每個產品、設備類型與站點的標準作業時間 (`standard_times` + `prod_info` + `eqp_types` + `station_info`) |
 | `get_oee_summary`      | 某日期範圍的每日 OEE，可選單一設備 (`final_oee`)                                                       |
 | `compare_oee`          | 交叉比較兩個日期範圍的平均 OEE，可選單一設備，附資料列數                                               |
+| `validate_answer`      | 驗證結構化回答是否符合回答契約（格式＋數字追溯來源資料），回傳結構化錯誤供修復                         |
 
 ## 執行
 
