@@ -10,6 +10,7 @@ import os
 from mcp.server.fastmcp import FastMCP
 
 from . import db
+from .validation import validate_answer as _validate_answer
 
 mcp = FastMCP(
     "your-first-cim",
@@ -114,6 +115,20 @@ def compare_oee(range_a: tuple[str, str], range_b: tuple[str, str],
     return {"range_a": range_a, "avg_oee_a": avg_a, "rows_a": a["row_count"],
             "range_b": range_b, "avg_oee_b": avg_b, "rows_b": b["row_count"],
             "equipment": equipment, "delta": delta}
+
+
+@mcp.tool()
+def validate_answer(answer: dict, source_rows: list[dict] | None = None) -> dict:
+    """Validate a structured answer (data B) against the answer contract
+    in contracts/answer.schema.json before presenting it.
+
+    Pass source_rows (data A returned by the query tools) so numeric
+    facts can be traced back to the source. Returns
+    {"valid": bool, "errors": [{field, code, expected, actual}]}.
+    Repair the answer from the error list and re-validate; present
+    only a valid answer. Read-only, no side effects.
+    """
+    return _validate_answer(answer, source_rows)
 
 
 if __name__ == "__main__":

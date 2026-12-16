@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY mcp_server ./mcp_server
 COPY skills ./skills
+COPY contracts ./contracts
 
 # Streamable HTTP MCP endpoint: http://<host>:8000/mcp
 # (map to a different host port locally; the CIM backend also uses 8000)

@@ -142,3 +142,23 @@ Codex 從 `.agents/skills/<名稱>/SKILL.md` 發現專案 skill，所以把這�
 repo 的 skill 連結到 workspace 根目錄，不要複製：
 `your-first-cim-demo/.agents/skills/your-first-cim` ->
 `your-first-cim-agent/skills/your-first-cim` （Windows 用 junction）.
+
+## 回答契約、驗證與評估（Validation / Evaluation）
+
+Agent 回覆前先把查詢結果整理成結構化資料 B，格式由
+`contracts/answer.schema.json` 定義（`contract_version`、
+`answer_type`、`scope`、`facts`、`conclusion`、`row_count`），
+再呼叫 MCP tool `validate_answer` 驗證，通過才呈現；不通過就依
+結構化錯誤清單（field / code / expected / actual）修復後重驗，
+最多 3 輪。驗證分兩層：JSON Schema 格式檢查，以及語意檢查——
+B 的數字必須能追溯到 tool 回傳的資料 A、比較題必須同時有
+`avg_oee_a`、`avg_oee_b`、`delta` 且 delta 一致、查無資料時
+不得捏造 facts。實作在 `mcp_server/validation.py`（純函數、
+無副作用），流程寫在 SKILL 的 Answer contract 一節。
+
+評估案例在 `evals/cases.yaml`，分 tool 選擇、邊界（離題、寫入
+要求、空結果）與 validator 三類。validator 類是確定性的，
+`python -m evals.run_evals` 可直接執行計分；agent 類需要實際
+agent（Codex 或公司平台）執行後記錄結果。validator 的 golden
+cases 同時放在 `tests/test_validation.py`，CI 每次跑
+`pytest` 都會驗證契約沒有被改鬆。

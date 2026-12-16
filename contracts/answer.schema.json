@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "your-first-cim/answer/1.0",
+  "title": "Your First CIM agent answer contract",
+  "description": "Data B: the structured answer an agent must produce from tool data A before replying. Validated by mcp_server.validation.validate_answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "answer_type", "scope", "facts", "conclusion", "row_count"],
+  "properties": {
+    "contract_version": {"const": "1.0"},
+    "answer_type": {
+      "enum": ["equipment_status", "production", "standard_time", "oee_summary", "oee_compare", "out_of_scope"]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start_date": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "end_date": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "equipment": {"type": ["string", "null"]},
+        "product": {"type": ["string", "null"]},
+        "filters": {"type": "object"}
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "value"],
+        "properties": {
+          "label": {"type": "string", "minLength": 1},
+          "value": {"type": ["number", "string", "boolean", "null"]},
+          "unit": {"type": ["string", "null"]},
+          "source": {"type": ["string", "null"],
+                     "description": "Tool name or source row key the value came from"}
+        }
+      }
+    },
+    "conclusion": {"type": "string", "minLength": 1},
+    "row_count": {"type": "integer", "minimum": 0}
+  }
+}

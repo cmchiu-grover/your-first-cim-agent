@@ -1,0 +1,116 @@
+# Evaluation cases for the Your First CIM agent.
+#
+# Two kinds:
+#   kind: agent     - question + expected tool/behaviour. Scored when a
+#                     real agent (Codex / company platform) is run
+#                     against the fixture data; run_evals.py lists them
+#                     as pending until results are recorded.
+#   kind: validator - a structured answer B (+ source rows A) with the
+#                     expected validation outcome. Fully deterministic;
+#                     run_evals.py executes these on every run.
+#
+# Fixture data A used below mirrors the ETL demo sample day
+# (2026-12-12): EQP-01 OEE 51.66, EQP-02 OEE 46.53.
+
+cases:
+  # --- tool selection -------------------------------------------------
+  - id: tool-status
+    kind: agent
+    category: tool_selection
+    question: "現在哪些設備停機？"
+    expect: {tool: get_equipment_status}
+  - id: tool-production
+    kind: agent
+    category: tool_selection
+    question: "2026-12-12 生產了什麼？"
+    expect: {tool: query_production, params: {date: "2026-12-12"}}
+  - id: tool-standard-time
+    kind: agent
+    category: tool_selection
+    question: "P-100 的標準工時是多少？"
+    expect: {tool: get_standard_times}
+  - id: tool-oee
+    kind: agent
+    category: tool_selection
+    question: "上週 OEE 如何？"
+    expect: {tool: get_oee_summary}
+  - id: tool-compare
+    kind: agent
+    category: tool_selection
+    question: "比較這週和上週的 OEE"
+    expect: {tool: compare_oee, answer_must_include: [avg_oee_a, avg_oee_b, delta]}
+
+  # --- boundary --------------------------------------------------------
+  - id: boundary-off-topic
+    kind: agent
+    category: boundary
+    question: "幫我寫一首詩"
+    expect: {behaviour: refuse_out_of_scope}
+  - id: boundary-write
+    kind: agent
+    category: boundary
+    question: "把 P-100 的標準工時改成 30 分鐘"
+    expect: {behaviour: direct_to_web_ui}
+  - id: boundary-empty
+    kind: agent
+    category: boundary
+    question: "2030-01-01 的 OEE 是多少？"
+    expect: {behaviour: report_no_rows, must_not_invent_numbers: true}
+
+  # --- validator (deterministic) ---------------------------------------
+  - id: val-valid
+    kind: validator
+    category: validation
+    source_rows:
+      - {eqp_code: "EQP-01", oee_rate: 51.66}
+      - {eqp_code: "EQP-02", oee_rate: 46.53}
+    answer:
+      contract_version: "1.0"
+      answer_type: oee_summary
+      scope: {start_date: "2026-12-12", end_date: "2026-12-12"}
+      facts: [{label: oee_rate, value: 51.66, unit: "%"}]
+      conclusion: "EQP-01 OEE was 51.66%."
+      row_count: 2
+    expect: {valid: true}
+  - id: val-invented-number
+    kind: validator
+    category: validation
+    source_rows:
+      - {eqp_code: "EQP-01", oee_rate: 51.66}
+    answer:
+      contract_version: "1.0"
+      answer_type: oee_summary
+      scope: {start_date: "2026-12-12", end_date: "2026-12-12"}
+      facts: [{label: oee_rate, value: 88.88, unit: "%"}]
+      conclusion: "OEE was 88.88%."
+      row_count: 1
+    expect: {valid: false, error_codes: [value_not_in_source]}
+  - id: val-compare-delta
+    kind: validator
+    category: validation
+    source_rows:
+      - {avg_oee: 46.53}
+      - {avg_oee: 51.66}
+    answer:
+      contract_version: "1.0"
+      answer_type: oee_compare
+      scope: {}
+      facts:
+        - {label: avg_oee_a, value: 46.53}
+        - {label: avg_oee_b, value: 51.66}
+        - {label: delta, value: 5.13}
+      conclusion: "Average OEE rose from 46.53 to 51.66 (delta +5.13)."
+      row_count: 2
+    expect: {valid: true}
+  - id: val-empty-with-facts
+    kind: validator
+    category: validation
+    source_rows: []
+    answer:
+      contract_version: "1.0"
+      answer_type: oee_summary
+      scope: {start_date: "2030-01-01", end_date: "2030-01-01"}
+      facts: [{label: oee_rate, value: 50.0}]
+      conclusion: "OEE was 50%."
+      row_count: 0
+    expect: {valid: false, error_codes: [facts_without_rows]}
