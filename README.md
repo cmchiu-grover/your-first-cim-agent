@@ -7,7 +7,7 @@
 
 ## 架構：agentic workflow
 
-本專案 Agent 透過 domain knowledge 的 SKILL，連到 **MCP** server，藉由唯讀的 SQL tools 查詢，Agent 會把結果整理成相關需要的回覆內容。
+本專案 Agent 透過 domain knowledge 的 SKILL，連到 **MCP** server，藉由唯讀的 SQL tools 查詢，Agent 把結果整理成符合回答契約的結構化回答，經 `validate_answer` 驗證通過後才呈現（generate → validate → repair）。
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Noto Sans TC, sans-serif", "fontSize": "17px", "primaryTextColor": "#17233b", "lineColor": "#64748b"}, "flowchart": {"curve": "basis", "nodeSpacing": 45, "rankSpacing": 70, "padding": 18}}}%%
@@ -16,19 +16,23 @@ flowchart LR
         direction TB
         U["👤 使用者<br/><small>自然語言提問</small>"]
         A["🤖 專案 Agent<br/><small>聊天介面</small>"]
-        SK["📘 SKILL.md<br/><small>tool 選擇 · 回答規則</small>"]
+        SK["📘 SKILL.md<br/><small>tool 選擇 · 回答規則 · 驗證流程</small>"]
+        B["🧾 結構化回答 B<br/><small>facts · conclusion · scope</small>"]
         R["📊 回答 / 報告<br/><small>數值 · 差異 · 查詢範圍</small>"]
         U -->|"1 · 提問"| A
         SK -.->|"引導"| A
-        A -->|"6 · 交叉比較"| R
+        A -->|"6 · 整理成資料 B"| B
     end
 
     subgraph Z2["② MCP SERVER — 這個 repo"]
         direction TB
         S["⚡ FastMCP Server<br/><small>streamable HTTP · /mcp</small>"]
-        T["🧰 唯讀 Tools<br/><small>query_production · get_equipment_status<br/>get_standard_times · get_oee_summary · compare_oee</small>"]
+        T["🧰 唯讀查詢 Tools<br/><small>query_production · get_equipment_status<br/>get_standard_times · get_oee_summary · compare_oee</small>"]
         Q["🗄️ SQL 查詢層<br/><small>mcp_server/db.py</small>"]
+        V["✅ validate_answer<br/><small>格式＋語意驗證 · 結構化錯誤</small>"]
+        C["📜 回答契約<br/><small>contracts/answer.schema.json</small>"]
         S --> T --> Q
+        C -.->|"定義 B 的格式"| V
     end
 
     subgraph Z3["③ YOUR FIRST CIM"]
@@ -41,16 +45,21 @@ flowchart LR
     A ==>|"2 · 透過 MCP client 呼叫 tool"| S
     Q ==>|"3 · 唯讀 SQL"| DB
     DB -.->|"4 · 資料列"| Q
-    T -.->|"5 · tool 結果"| A
+    T -.->|"5 · 資料 A（tool 結果）"| A
+    B ==>|"7 · 送 B＋A 驗證"| V
+    V -.->|"不通過：依錯誤修復（最多 3 輪）"| B
+    V ==>|"8 · 通過才呈現"| R
 
     classDef agent fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#17233b
     classDef skill fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#17233b
     classDef mcp fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#17233b
+    classDef valid fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#17233b
     classDef cim fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#17233b
     classDef db fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#17233b
-    class U,A,R agent
+    class U,A,B,R agent
     class SK skill
     class S,T,Q mcp
+    class V,C valid
     class APP cim
     class DB db
     style Z1 fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1d4ed8
@@ -64,7 +73,9 @@ flowchart LR
 2. SKILL 的內容會讓 Agent 知道哪些 tool 適合回答問題或該怎麼回答。
 3. Agent 透過呼叫 MCP tool。
 4. Tool 對資料庫執行 SQL 查詢，並回傳資料。
-5. 需要時 Agent 會交叉比較結果，用設定好的方式回答，格式可直接放進報告。
+5. Agent 把資料 A 整理成結構化回答 B（facts、conclusion、scope），需要時包含交叉比較。
+6. Agent 呼叫 `validate_answer`，以回答契約驗證 B 的格式與數字是否能追溯到 A。
+7. 不通過時依結構化錯誤修復 B 後重驗，最多 3 輪；通過才呈現回答，格式可直接放進報告。
 
 ## 本專案用於示範的內容
 
